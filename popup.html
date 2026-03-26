@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AG LiveChat Assistant – Settings</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 300px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #ffffff;
+      color: #111827;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #059669 0%, #0891b2 100%);
+      padding: 16px 18px 14px;
+      color: white;
+    }
+
+    .header h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .header p {
+      font-size: 12px;
+      opacity: 0.85;
+      margin-top: 3px;
+    }
+
+    .body {
+      padding: 16px 18px 18px;
+    }
+
+    .label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .input-wrap { position: relative; }
+
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 9px 36px 9px 11px;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      color: #111827;
+      background: #f9fafb;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus { border-color: #059669; background: #fff; }
+
+    .toggle-eye {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #9ca3af;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+    }
+
+    .save-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px;
+      background: linear-gradient(135deg, #059669, #0891b2);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s;
+    }
+    .save-btn:hover { opacity: 0.9; }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status.ok { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .status.missing { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .ok .status-dot { background: #22c55e; }
+    .missing .status-dot { background: #ef4444; }
+
+    .save-feedback {
+      text-align: center;
+      font-size: 12px;
+      color: #16a34a;
+      font-weight: 500;
+      min-height: 18px;
+      margin-top: 6px;
+    }
+
+    hr { border: none; border-top: 1px solid #f0f0f5; margin: 14px 0; }
+
+    .features {
+      font-size: 12px;
+      color: #374151;
+      line-height: 1.7;
+    }
+
+    .features li {
+      list-style: none;
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .features li::before {
+      content: '✓';
+      position: absolute;
+      left: 0;
+      color: #059669;
+      font-weight: 700;
+    }
+
+    .tip {
+      font-size: 11.5px;
+      color: #6b7280;
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+
+    .tip a { color: #059669; text-decoration: none; }
+    .tip a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      LiveChat Assistant
+    </h1>
+    <p>AI-powered help for LiveChat agents · ChatGPT</p>
+  </div>
+
+  <div class="body">
+    <label class="label" for="apiKey">OpenAI API Key</label>
+    <div class="input-wrap">
+      <input type="password" id="apiKey" placeholder="sk-proj-..." autocomplete="off" spellcheck="false">
+      <button class="toggle-eye" id="toggleEye" title="Show/hide key">
+        <svg id="eyeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </div>
+
+    <button class="save-btn" id="saveBtn">Save API Key</button>
+    <div class="save-feedback" id="saveFeedback"></div>
+
+    <div class="status missing" id="statusBadge">
+      <div class="status-dot"></div>
+      <span id="statusText">API key not set</span>
+    </div>
+
+    <hr>
+
+    <ul class="features">
+      <li>Summarise entire chat in one click</li>
+      <li>Get 3 AI-suggested reply options</li>
+      <li>Click any reply card to paste it instantly</li>
+      <li>Works on all LiveChat conversations</li>
+    </ul>
+
+    <p class="tip">
+      Get your API key at <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a>.<br>
+      Stored securely — only used to call OpenAI's API.
+    </p>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

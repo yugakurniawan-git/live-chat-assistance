@@ -1,0 +1,296 @@
+/* =====================================================================
+   AG LiveChat Assistant Extension – styles.css
+   All styles namespaced under .ag-lc-* to avoid conflicts with LiveChat.
+   ===================================================================== */
+
+/* ─── Toolbar ────────────────────────────────────────────────────────── */
+.ag-lc-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid rgba(0,0,0,0.07);
+  background: transparent;
+  flex-wrap: wrap;
+}
+
+.ag-lc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.ag-lc-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.ag-lc-btn-summary {
+  background: #f0f0ff;
+  color: #5553e3;
+  border-color: #d4d4ff;
+}
+.ag-lc-btn-summary:hover:not(:disabled) {
+  background: #e0e0ff;
+  border-color: #5553e3;
+}
+
+.ag-lc-btn-suggest {
+  background: #f0faf5;
+  color: #059669;
+  border-color: #c6f0df;
+}
+.ag-lc-btn-suggest:hover:not(:disabled) {
+  background: var(--ag-success-bg);
+  border-color: var(--ag-success);
+}
+
+.ag-btn-educate {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+.ag-btn-educate:hover:not(:disabled) {
+  background: #fef3c7;
+  border-color: #d97706;
+}
+
+.ag-lc-btn-tech {
+  background: #fff5f0;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+.ag-lc-btn-tech:hover:not(:disabled) {
+  background: #ffedd5;
+  border-color: #ea580c;
+}
+
+/* ─── Didik AI Modal Spec ────────────────────────────────────────── */
+.ag-didik-textarea {
+  width: 100%;
+  min-height: 120px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.6;
+  resize: vertical;
+  margin-bottom: 15px;
+  outline: none;
+}
+.ag-didik-textarea:focus { border-color: var(--ag-accent); }
+.ag-save-didik-btn {
+  background: var(--ag-accent);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+}
+.ag-save-didik-btn:hover { opacity: 0.9; }
+
+/* Spinner inside buttons */
+.ag-lc-spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: ag-lc-spin 0.65s linear infinite;
+}
+
+@keyframes ag-lc-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ─── Modal Overlay ──────────────────────────────────────────────────── */
+.ag-lc-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999999;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.ag-lc-modal-overlay.ag-lc-visible {
+  opacity: 1;
+}
+
+/* ─── Modal Card ─────────────────────────────────────────────────────── */
+.ag-lc-modal {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.18), 0 4px 12px rgba(0,0,0,0.08);
+  width: 100%;
+  max-width: 560px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(12px) scale(0.98);
+  transition: transform 0.22s cubic-bezier(0.34, 1.2, 0.64, 1);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow: hidden;
+}
+
+.ag-lc-modal-overlay.ag-lc-visible .ag-lc-modal {
+  transform: translateY(0) scale(1);
+}
+
+/* Modal Header */
+.ag-lc-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #f0f0f5;
+  background: linear-gradient(135deg, #f8f8ff 0%, #f0f0fa 100%);
+}
+
+.ag-lc-modal-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a2e;
+  letter-spacing: -0.01em;
+}
+
+.ag-lc-modal-close {
+  border: none;
+  background: #e8e8f0;
+  color: #555;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.ag-lc-modal-close:hover {
+  background: #d8d8e8;
+  color: #111;
+}
+
+/* Modal Body */
+.ag-lc-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.ag-lc-markdown {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #1a1a2e;
+  white-space: pre-wrap;
+}
+
+.ag-lc-error {
+  color: #ef4444;
+  font-size: 13px;
+}
+
+/* ─── Reply Cards ─────────────────────────────────────────────────────── */
+.ag-lc-reply-card {
+  background: #f8f8ff;
+  border: 1.5px solid #e0e0f5;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.ag-lc-reply-card:hover {
+  background: #eeeefc;
+  border-color: #6366f1;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+}
+
+.ag-lc-reply-card:active {
+  transform: translateY(0);
+}
+
+.ag-lc-reply-card-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6366f1;
+  margin-bottom: 5px;
+}
+
+.ag-lc-reply-card-text {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #1a1a2e;
+  white-space: pre-wrap;
+}
+
+.ag-lc-reply-card-hint {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Modal Footer */
+.ag-lc-modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px 14px;
+  border-top: 1px solid #f0f0f5;
+}
+
+.ag-lc-copy-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  background: #f0f0ff;
+  color: #5553e3;
+  border: 1px solid #d4d4ff;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.ag-lc-copy-all-btn:hover {
+  background: #e0e0ff;
+  border-color: #5553e3;
+}
+
+.ag-lc-copy-feedback {
+  font-size: 12px;
+  color: #10b981;
+  font-weight: 500;
+}

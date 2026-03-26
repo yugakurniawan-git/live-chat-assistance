@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AG LiveChat Assistant – Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f0f0f5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top notice bar ── */
+    .notice-bar {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: white;
+      font-size: 12.5px;
+      padding: 9px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .notice-bar strong { font-weight: 700; }
+    .api-key-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .api-key-row input {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 12px;
+      font-family: inherit;
+      width: 220px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      outline: none;
+    }
+    .api-key-row input::placeholder { color: rgba(255,255,255,0.6); }
+    .api-key-row input:focus { background: rgba(255,255,255,0.3); }
+    .save-key-btn {
+      padding: 5px 12px;
+      background: white;
+      color: #6366f1;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .key-status { font-size: 12px; opacity: 0.9; }
+
+    /* ── Main layout ── */
+    .app {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 62px;
+      background: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 0;
+      gap: 18px;
+      flex-shrink: 0;
+    }
+    .sidebar-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: #6b6b9a;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sidebar-icon.active { background: #6366f1; color: white; }
+    .sidebar-icon:hover:not(.active) { background: #2a2a4a; color: white; }
+
+    /* ── Chat list ── */
+    .chat-list {
+      width: 280px;
+      background: white;
+      border-right: 1px solid #e8e8f0;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .chat-list-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f0f0f5;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a1a2e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chat-list-header span {
+      background: #6366f1;
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .chat-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid #f5f5fa;
+      cursor: pointer;
+      transition: background 0.12s;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .chat-item.active { background: #f0f0ff; }
+    .chat-item:hover:not(.active) { background: #fafafa; }
+    .avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .avatar.green { background: linear-gradient(135deg, #059669, #0891b2); }
+    .avatar.red { background: linear-gradient(135deg, #dc2626, #ea580c); }
+
+    /* Angry customer bubble */
+    .msg-group.angry .msg-bubble {
+      background: #fff1f2;
+      border: 1.5px solid #fecdd3;
+      color: #9f1239;
+      border-bottom-left-radius: 4px;
+    }
+    .chat-item-info { flex: 1; min-width: 0; }
+    .chat-item-name { font-size: 13px; font-weight: 600; color: #1a1a2e; }
+    .chat-item-preview {
+      font-size: 12px;
+      color: #9ca3af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .chat-item-time { font-size: 11px; color: #9ca3af; flex-shrink: 0; }
+    .unread-dot {
+      width: 8px; height: 8px;
+      background: #6366f1;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    /* ── Main chat area ── */
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #fafafa;
+    }
+
+    /* Chat header */
+    .chat-header {
+      background: white;
+      border-bottom: 1px solid #e8e8f0;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .chat-header-info { flex: 1; }
+    .chat-header-name { font-size: 14px; font-weight: 700; color: #1a1a2e; }
+    .chat-header-sub { font-size: 12px; color: #6b7280; margin-top: 1px; }
+    .chat-status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #f0faf5; color: #059669;
+      border: 1px solid #bbf7d0;
+      padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 600;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+
+    /* Chat messages */
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .msg-group { display: flex; flex-direction: column; gap: 4px; }
+    .msg-group.agent { align-items: flex-end; }
+    .msg-group.customer { align-items: flex-start; }
+    .msg-group.system { align-items: center; }
+    .msg-group.note { align-items: stretch; }
+
+    .msg-sender {
+      font-size: 11px;
+      font-weight: 600;
+      color: #9ca3af;
+      margin-bottom: 2px;
+    }
+    .msg-group.agent .msg-sender { text-align: right; color: #6366f1; }
+
+    .msg-bubble {
+      max-width: 72%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #1a1a2e;
+    }
+    .msg-group.customer .msg-bubble {
+      background: white;
+      border: 1px solid #e8e8f0;
+      border-bottom-left-radius: 4px;
+    }
+    .msg-group.agent .msg-bubble {
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-time {
+      font-size: 10.5px;
+      color: #c0c0d0;
+      margin-top: 2px;
+      padding: 0 2px;
+    }
+
+    /* System message */
+    .system-msg {
+      font-size: 11px;
+      color: #9ca3af;
+      background: #f5f5fa;
+      border: 1px solid #e8e8f0;
+      border-radius: 999px;
+      padding: 4px 14px;
+      text-align: center;
+    }
+
+    /* Internal note */
+    .note-bubble {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #78350f;
+    }
+    .note-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #d97706;
+      margin-bottom: 4px;
+    }
+
+    /* ── Chat footer ── */
+    .chat-footer {
+      background: white;
+      border-top: 1px solid #e8e8f0;
+      flex-shrink: 0;
+    }
+
+    /* Mode bar (Message / Note) */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 14px 0;
+      border-bottom: 1px solid #f0f0f5;
+    }
+    .mode-btn {
+      padding: 5px 12px;
+      border-radius: 6px 6px 0 0;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .mode-btn.active {
+      background: #f0f0ff;
+      color: #6366f1;
+      border-bottom: 2px solid #6366f1;
+    }
+    .mode-btn:not(.active) {
+      background: transparent;
+      color: #9ca3af;
+    }
+
+    /* Text input */
+    .input-area {
+      padding: 10px 14px;
+    }
+    .input-box {
+      width: 100%;
+      min-height: 68px;
+      border: 1.5px solid #e8e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: #1a1a2e;
+      resize: none;
+      outline: none;
+      transition: border-color 0.15s;
+      background: #fafafa;
+    }
+    .input-box:focus { border-color: #6366f1; background: white; }
+
+    /* Actions bar */
+    .actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px;
+    }
+    .actions-left { display: flex; align-items: center; gap: 6px; }
+    .action-icon-btn {
+      width: 32px; height: 32px;
+      border: none; background: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #9ca3af;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .action-icon-btn:hover { background: #f0f0f5; color: #6366f1; }
+
+    .add-tag-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px;
+      background: none;
+      border: 1px solid #e0e0f0;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #6b7280;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .add-tag-btn:hover { border-color: #6366f1; color: #6366f1; }
+
+    .send-btn {
+      padding: 7px 18px;
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s;
+    }
+    .send-btn:hover { opacity: 0.9; }
+
+    /* ── AG Assistant Toolbar ── */
+    .ag-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px 10px;
+      border-top: 1px solid #f0f0f5;
+    }
+    .ag-toolbar-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #b0b0d0;
+      margin-right: 2px;
+    }
+    .ag-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 12px;
+      border-radius: 7px;
+      border: 1.5px solid transparent;
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .ag-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .ag-btn-summary {
+      background: #eef2ff; color: #4f46e5; border-color: #c7d2fe;
+    }
+    .ag-btn-summary:hover:not(:disabled) { background: #e0e7ff; border-color: #4f46e5; }
+    .ag-btn-suggest {
+      background: #f0fdf4; color: #16a34a; border-color: #bbf7d0;
+    }
+    .ag-btn-suggest:hover:not(:disabled) { background: #dcfce7; border-color: #16a34a; }
+    .ag-btn-educate {
+      background: #fffbeb; color: #92400e; border-color: #fde68a;
+    }
+    .ag-btn-educate:hover:not(:disabled) { background: #fef3c7; border-color: #d97706; }
+    .ag-btn-tech {
+      background: #fff5f0; color: #c2410c; border-color: #fed7aa;
+    }
+    .ag-btn-tech:hover:not(:disabled) { background: #ffedd5; border-color: #ea580c; }
+
+    .ag-spinner {
+      width: 11px; height: 11px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Right panel ── */
+    .right-panel {
+      width: 260px;
+      background: white;
+      border-left: 1px solid #e8e8f0;
+      padding: 16px;
+      overflow-y: auto;
+      flex-shrink: 0;
+    }
+    .panel-section { margin-bottom: 20px; }
+    .panel-title {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.07em; text-transform: uppercase;
+      color: #9ca3af; margin-bottom: 10px;
+    }
+    .panel-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .panel-icon { color: #6366f1; flex-shrink: 0; }
+    .panel-text { font-size: 12.5px; color: #374151; }
+    .panel-text strong { font-weight: 600; color: #1a1a2e; }
+    .ticket-badge {
+      display: inline-block;
+      background: #fef3c7; color: #92400e;
+      border: 1px solid #fde68a;
+      padding: 2px 8px; border-radius: 5px;
+      font-size: 11px; font-weight: 600;
+      font-family: monospace;
+    }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(4px);
+      z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.18);
+      width: 100%;
+      max-width: 560px;
+      max-height: 80vh;
+      display: flex; flex-direction: column;
+      transform: translateY(16px) scale(0.97);
+      transition: transform 0.22s cubic-bezier(0.34, 1.2, 0.64, 1);
+    }
+    .modal-overlay.show .modal { transform: translateY(0) scale(1); }
+
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid #f0f0f5;
+      background: linear-gradient(135deg, #f8f8ff, #f0f0fa);
+      border-radius: 16px 16px 0 0;
+    }
+    .modal-header h3 { font-size: 15px; font-weight: 700; color: #1a1a2e; }
+    .modal-close {
+      width: 28px; height: 28px;
+      border: none; background: #e8e8f0;
+      border-radius: 50%; cursor: pointer;
+      font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .modal-close:hover { background: #d0d0e0; }
+
+    .modal-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .modal-loading {
+      display: flex; align-items: center; gap: 12px;
+      padding: 20px 0; color: #9ca3af; font-size: 13px;
+    }
+    .modal-loading-spinner {
+      width: 20px; height: 20px;
+      border: 3px solid #e8e8f0;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .modal-error { color: #ef4444; font-size: 13px; padding: 8px 0; }
+
+    .modal-markdown {
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: #1a1a2e;
+      white-space: pre-wrap;
+    }
+    .modal-markdown strong { font-weight: 700; color: #1a1a2e; }
+
+    /* Reply cards */
+    .reply-card {
+      background: #f8f8ff;
+      border: 1.5px solid #e0e0f5;
+      border-radius: 11px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .reply-card:hover {
+      background: #eeeefc;
+      border-color: #6366f1;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(99,102,241,0.12);
+    }
+    .reply-card-label {
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: #6366f1; margin-bottom: 5px;
+    }
+    .reply-card-text { font-size: 13px; line-height: 1.6; color: #1a1a2e; }
+    .reply-card-hint { font-size: 11px; color: #9ca3af; margin-top: 5px; }
+
+    .modal-footer {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px 14px;
+      border-top: 1px solid #f0f0f5;
+    }
+    .modal-copy-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 14px;
+      background: #f0f0ff; color: #5553e3;
+      border: 1px solid #d4d4ff;
+      border-radius: 7px; font-size: 12px; font-weight: 500;
+      cursor: pointer; font-family: inherit;
+      transition: all 0.15s;
+    }
+    .modal-copy-btn:hover { background: #e0e0ff; border-color: #5553e3; }
+    .copy-feedback { font-size: 12px; color: #10b981; font-weight: 500; }
+  </style>
+</head>
+<body>
+
+  <!-- Notice bar with API key input -->
+  <div class="notice-bar">
+    <div><strong>🤖 AG LiveChat Assistant Demo</strong> &nbsp;— Simulasi tampilan LiveChat dengan tombol AI buatan AG</div>
+    <div class="api-key-row">
+      <input type="password" id="apiKeyInput" placeholder="Masukkan OpenAI API key (sk-...)">
+      <button class="save-key-btn" onclick="saveKey()">Simpan</button>
+      <span class="key-status" id="keyStatus">⚠️ Key belum diset</span>
+    </div>
+  </div>
+
+  <div class="app">
+
+    <!-- Sidebar icons -->
+    <div class="sidebar">
+      <div class="sidebar-icon active">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+      </div>
+      <div class="sidebar-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+        </svg>
+      </div>
+      <div class="sidebar-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+          <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Chat list -->
+    <div class="chat-list">
+      <div class="chat-list-header">Chats <span>2</span></div>
+
+      <div class="chat-item active" id="chatItem-mathieu" onclick="switchChat('mathieu')">
+        <div class="avatar">ML</div>
+        <div class="chat-item-info">
+          <div class="chat-item-name">Mathieu Lajeunesse</div>
+          <div class="chat-item-preview">Perfect, I'll be back checking regularly...</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <div class="chat-item-time">5:07 am</div>
+        </div>
+      </div>
+
+      <div class="chat-item" id="chatItem-dimitrios" onclick="switchChat('dimitrios')">
+        <div class="avatar red">DC</div>
+        <div class="chat-item-info">
+          <div class="chat-item-name">Dimitrios C. 🔴</div>
+          <div class="chat-item-preview">THIS IS ABSOLUTELY UNACCEPTABLE!!!</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <div class="chat-item-time">just now</div>
+          <div class="unread-dot" style="background:#ef4444"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main chat area -->
+    <div class="chat-main">
+
+      <!-- Header (dynamic) -->
+      <div class="chat-header" id="chatHeader">
+        <div class="avatar" style="width:38px;height:38px;">ML</div>
+        <div class="chat-header-info">
+          <div class="chat-header-name">Mathieu Lajeunesse</div>
+          <div class="chat-header-sub">contact@mathieulajeunesse.com · Laval, QC, Canada</div>
+        </div>
+        <div class="chat-status-badge"><div class="status-dot"></div> Active</div>
+      </div>
+
+      <!-- Messages (dynamic) -->
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <!-- Footer -->
+      <div class="chat-footer">
+        <!-- Mode selector -->
+        <div class="mode-bar">
+          <button class="mode-btn active">Message</button>
+          <button class="mode-btn">Note</button>
+        </div>
+
+        <!-- Text input area -->
+        <div class="input-area">
+          <textarea class="input-box" id="replyInput" placeholder="Type your message here…" rows="3"></textarea>
+        </div>
+
+        <!-- Send + icons bar -->
+        <div class="actions-bar">
+          <div class="actions-left">
+            <button class="action-icon-btn" title="Attach file">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <button class="action-icon-btn" title="Emoji">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            </button>
+            <button class="add-tag-btn" onclick="void(0)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add tag
+            </button>
+          </div>
+          <button class="send-btn">Send Message</button>
+        </div>
+
+        <!-- ✨ AG Assistant Toolbar ✨ -->
+        <div class="ag-toolbar">
+          <span class="ag-toolbar-label">✨ AG Assistant</span>
+          <button class="ag-btn ag-btn-summary" id="summaryBtn" onclick="handleSummarise()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/>
+            </svg>
+            Summarise Chat
+          </button>
+          <button class="ag-btn ag-btn-suggest" id="suggestBtn" onclick="handleSuggestReply()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            Suggest Reply
+          </button>
+          <button class="ag-btn ag-btn-educate" id="educateBtn" onclick="handleDidikAI()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+            </svg>
+            Didik AI
+          </button>
+          <button class="ag-btn ag-btn-tech" id="techBtn" onclick="handleTechHelp()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+            </svg>
+            Tech Help
+          </button>
+      </div>
+    </div>
+
+    <!-- Right panel (dynamic) -->
+    <div class="right-panel" id="rightPanel"></div>
+
+  </div>
+
+  <!-- AI Results Modal -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Result</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <div class="modal-loading">
+          <div class="modal-loading-spinner"></div>
+          <span>Thinking…</span>
+        </div>
+      </div>
+      <div class="modal-footer" id="modalFooter">
+        <button class="modal-copy-btn" id="copyAllBtn" onclick="copyAll()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          Copy All
+        </button>
+        <span class="copy-feedback" id="copyFeedback"></span>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Didik AI Modal -->
+  <div class="modal-overlay" id="didikOverlay" style="z-index:10000;display:none;opacity:0;transition:opacity 0.2s;pointer-events:none;">
+    <div class="modal">
+      <div class="modal-header" style="background:linear-gradient(135deg,#fffbeb,#fef3c7);border-radius:16px 16px 0 0;">
+        <h3 style="color:#78350f;">🎓 Didik Gaya Bicara AI</h3>
+        <button class="modal-close" onclick="closeDidik()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:12.5px;color:#64748b;line-height:1.65;margin-bottom:14px;">
+          Tulis instruksi kustom supaya AI menjawab sesuai gaya-mu. Instruksi ini akan dipakai setiap kali kamu klik <strong>Suggest Reply</strong>.<br><br>
+          Contoh:<br>
+          • <em>"Panggil customer dengan nama depan saja"</em><br>
+          • <em>"Gunakan British English, hindari singkatan"</em><br>
+          • <em>"Jika customer marah, selalu mulai dengan empati dulu"</em>
+        </p>
+        <textarea id="personaInput" placeholder="Tulis instruksi gaya bicara di sini…"
+          style="width:100%;min-height:130px;border:1.5px solid #e2e8f0;border-radius:10px;padding:12px;font-family:inherit;font-size:13.5px;line-height:1.6;resize:vertical;outline:none;margin-bottom:14px;box-sizing:border-box;"></textarea>
+        <button id="savePersonaBtn" onclick="savePersona()"
+          style="display:block;width:100%;padding:11px;background:linear-gradient(135deg,#d97706,#b45309);color:white;font-weight:700;font-size:13.5px;border:none;border-radius:10px;cursor:pointer;font-family:inherit;transition:opacity 0.15s;">
+          Simpan &amp; Terapkan
+        </button>
+        <p id="personaStatus" style="font-size:12px;text-align:center;margin-top:10px;min-height:18px;font-weight:500;"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── API Key management ─────────────────────────────────────────────
+    let API_KEY = localStorage.getItem('ag_openai_key') || '';
+    if (API_KEY) {
+      document.getElementById('apiKeyInput').value = API_KEY;
+      document.getElementById('keyStatus').textContent = '✓ Key tersimpan';
+      document.getElementById('keyStatus').style.color = '#a7f3d0';
+    }
+
+    function saveKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return alert('Masukkan API key dulu!');
+      API_KEY = key;
+      localStorage.setItem('ag_openai_key', key);
+      document.getElementById('keyStatus').textContent = '✓ Key tersimpan';
+      document.getElementById('keyStatus').style.color = '#a7f3d0';
+    }
+
+    // ── AI Persona / Didik AI ───────────────────────────────────────────
+    let AI_PERSONA = localStorage.getItem('ag_ai_persona') || '';
+
+    function handleDidikAI() {
+      const overlay = document.getElementById('didikOverlay');
+      document.getElementById('personaInput').value = AI_PERSONA;
+      document.getElementById('personaStatus').textContent = '';
+      overlay.style.display = 'flex';
+      requestAnimationFrame(() => {
+        overlay.style.opacity = '1';
+        overlay.style.pointerEvents = 'all';
+      });
+      setTimeout(() => document.getElementById('personaInput').focus(), 100);
+    }
+
+    function closeDidik() {
+      const overlay = document.getElementById('didikOverlay');
+      overlay.style.opacity = '0';
+      overlay.style.pointerEvents = 'none';
+      setTimeout(() => overlay.style.display = 'none', 200);
+    }
+
+    function closeDidikOnBg(e) {
+      if (e.target === document.getElementById('didikOverlay')) closeDidik();
+    }
+
+    function savePersona() {
+      const text = document.getElementById('personaInput').value.trim();
+      const status = document.getElementById('personaStatus');
+      const btn = document.getElementById('savePersonaBtn');
+      AI_PERSONA = text;
+      localStorage.setItem('ag_ai_persona', text);
+      btn.textContent = '✓ Tersimpan!';
+      btn.style.opacity = '0.8';
+      status.textContent = 'AI sudah belajar gaya baru-mu. Coba klik Suggest Reply sekarang!';
+      status.style.color = '#16a34a';
+      setTimeout(closeDidik, 1800);
+      setTimeout(() => { btn.textContent = 'Simpan & Terapkan'; btn.style.opacity = '1'; }, 1800);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeModal(); closeDidik(); }
+    });
+
+    // ── Chat data ──────────────────────────────────────────────────────
+    const CHATS = {
+      mathieu: {
+        history: `Mathieu Lajeunesse (Customer, 4:01 am): Hi, my account renews in 2 days and I'd like to transfer ownership of the website marshallpapertube.com to a different hosting.com account. My client, paul@marshallpapertube.com, just opened his own account and he'd like to take it from here.
+
+Xerxes (Agent, 4:01 am): Hello! Are you looking to transfer just the domain registration, or the entire website and hosting content to your client's new hosting.com account?
+
+[Internal Note – Xerxes]: HANDOFF TO TECHNICAL SUPPORT. Customer requests transfer of marshallpapertube.com to paul@marshallpapertube.com. Renewal in 2 days.
+
+[System]: Transferred by Xerxes → Hosting.com Technical at 4:02 am
+
+Yuga Kurniawan (Agent, 5:00 am): Hi there! I'm Yuga. To get this done, you'll need to create support tickets on both accounts.
+
+Mathieu Lajeunesse (Customer, 5:04 am): I wrote the ticket here ZZH-712-38405. Posting the corresponding ticket to the other account now.
+
+Mathieu Lajeunesse (Customer, 5:05 am): Ticket TXD-813-82173 on the other account. The renewal date is Thursday. Can you confirm migration will be done before that?
+
+Yuga Kurniawan (Agent, 5:07 am): Great news — the ownership transfer can be completed within one business day.
+
+Mathieu Lajeunesse (Customer, 5:07 am): Perfect, I'll be back checking regularly. Thank you!`,
+        headerHTML: `
+          <div class="avatar" style="width:38px;height:38px;">ML</div>
+          <div class="chat-header-info">
+            <div class="chat-header-name">Mathieu Lajeunesse</div>
+            <div class="chat-header-sub">contact@mathieulajeunesse.com · Laval, QC, Canada</div>
+          </div>
+          <div class="chat-status-badge"><div class="status-dot"></div> Active</div>`,
+        messagesHTML: `
+          <div class="msg-group customer">
+            <div class="msg-sender">Mathieu Lajeunesse · 4:01 am</div>
+            <div class="msg-bubble">Hi, my account renews in 2 days and I'd like to transfer ownership of the website marshallpapertube.com to a different hosting.com account. My client, paul@marshallpapertube.com, just opened his own account and he'd like to take it from here.</div>
+          </div>
+          <div class="msg-group agent">
+            <div class="msg-sender">Xerxes · 4:01 am</div>
+            <div class="msg-bubble">Hello! Are you looking to transfer just the domain registration, or the entire website and hosting content to your client's new hosting.com account?</div>
+          </div>
+          <div class="msg-group note">
+            <div class="note-label">🔒 Internal Note — Xerxes</div>
+            <div class="note-bubble">HANDOFF TO TECHNICAL SUPPORT. Customer requests transfer of marshallpapertube.com to paul@marshallpapertube.com. Renewal in 2 days.</div>
+          </div>
+          <div class="msg-group system"><div class="system-msg">Transferred by Xerxes → Hosting.com Technical · 4:02 am</div></div>
+          <div class="msg-group agent">
+            <div class="msg-sender">Yuga Kurniawan · 5:00 am</div>
+            <div class="msg-bubble">Hi there 👋 I'm Yuga. To get this done, you'll need to create support tickets on both accounts. The ticket on your account should request the transfer, and the recipient's ticket should confirm it.</div>
+          </div>
+          <div class="msg-group customer">
+            <div class="msg-sender">Mathieu Lajeunesse · 5:04 am</div>
+            <div class="msg-bubble">I wrote the ticket here <strong>ZZH-712-38405</strong>. Posting the corresponding ticket to the other account now.</div>
+          </div>
+          <div class="msg-group customer">
+            <div class="msg-sender">Mathieu Lajeunesse · 5:05 am</div>
+            <div class="msg-bubble">Ticket <strong>TXD-813-82173</strong> on the other account. The renewal date is Thursday. Can you confirm this will be done before that?</div>
+          </div>
+          <div class="msg-group agent">
+            <div class="msg-sender">Yuga Kurniawan · 5:07 am</div>
+            <div class="msg-bubble">Great news — the ownership transfer can be completed within one business day. Just keep an eye on both tickets for updates.</div>
+          </div>
+          <div class="msg-group customer">
+            <div class="msg-sender">Mathieu Lajeunesse · 5:07 am</div>
+            <div class="msg-bubble">Perfect, I'll be back checking regularly on both accounts. Thank you!</div>
+          </div>`,
+        panelHTML: `
+          <div class="panel-section">
+            <div class="panel-title">Customer Info</div>
+            <div class="panel-row"><svg class="panel-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5.2 22a1 1 0 0 1 0-2 7 7 0 0 1 14 0 1 1 0 0 1 0 2z"/></svg><span class="panel-text"><strong>Mathieu Lajeunesse</strong></span></div>
+            <div class="panel-row"><svg class="panel-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><span class="panel-text">contact@mathieulajeunesse.com</span></div>
+            <div class="panel-row"><svg class="panel-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg><span class="panel-text">Laval, Quebec, Canada</span></div>
+          </div>
+          <div class="panel-section">
+            <div class="panel-title">Tickets</div>
+            <div class="panel-row"><span class="panel-text">Account 1: <span class="ticket-badge">ZZH-712-38405</span></span></div>
+            <div class="panel-row"><span class="panel-text">Account 2: <span class="ticket-badge">TXD-813-82173</span></span></div>
+          </div>
+          <div class="panel-section">
+            <div class="panel-title">Visit Info</div>
+            <div class="panel-row"><span class="panel-text">3 visits · 1 prev. chat</span></div>
+            <div class="panel-row"><span class="panel-text">Duration: 15m 48s</span></div>
+          </div>`
+      },
+
+      dimitrios: {
+        history: `Dimitrios Christodoulou (Customer, 6:01 am): Hello?? Is anyone there? My entire website has been DOWN for the past 3 HOURS and nobody is doing anything about it!!
+
+Yuga Kurniawan (Agent, 6:02 am): Hi Dimitrios, I'm Yuga from Hosting.com technical support. I can see your concern and I'm looking into this right now.
+
+Dimitrios Christodoulou (Customer, 6:02 am): "Looking into it"?? My business is LOSING MONEY every minute this is down! I have clients who can't access my site! This is absolutely unacceptable. I'm paying $59 a month for THIS?!
+
+Dimitrios Christodoulou (Customer, 6:03 am): I want answers NOW. How long has the server been down? Why wasn't I notified? Where is the status page update?
+
+Yuga Kurniawan (Agent, 6:04 am): I completely understand your frustration, Dimitrios. You're right to expect better. I can see that there's a server incident affecting your region that started at 3:14 am. Our infrastructure team is actively working on it.
+
+Dimitrios Christodoulou (Customer, 6:05 am): Started at 3:14 AM?! So it's been almost 3 hours and you're STILL working on it?? This is disgraceful. I want compensation. I want a refund for this month. And I want a written explanation of what happened.
+
+Dimitrios Christodoulou (Customer, 6:06 am): THIS IS ABSOLUTELY UNACCEPTABLE!!! My entire livelihood depends on this website being up. I have an e-commerce store. Do you understand what 3 hours of downtime means for my sales?!`,
+        headerHTML: `
+          <div class="avatar red" style="width:38px;height:38px;">DC</div>
+          <div class="chat-header-info">
+            <div class="chat-header-name">Dimitrios Christodoulou 🔴</div>
+            <div class="chat-header-sub">dimitrios@christodoulou.gr · Athens, Greece · 😤 Escalated</div>
+          </div>
+          <div class="chat-status-badge" style="background:#fff1f2;color:#dc2626;border-color:#fecdd3;">
+            <div class="status-dot" style="background:#ef4444;"></div> Angry
+          </div>`,
+        messagesHTML: `
+          <div class="msg-group system"><div class="system-msg">Chat started · 6:01 am · Server incident ongoing</div></div>
+          <div class="msg-group angry">
+            <div class="msg-sender">Dimitrios Christodoulou · 6:01 am</div>
+            <div class="msg-bubble">Hello?? Is anyone there? My entire website has been DOWN for the past 3 HOURS and nobody is doing anything about it!!</div>
+          </div>
+          <div class="msg-group agent">
+            <div class="msg-sender">Yuga Kurniawan · 6:02 am</div>
+            <div class="msg-bubble">Hi Dimitrios, I'm Yuga from Hosting.com technical support. I can see your concern and I'm looking into this right now.</div>
+          </div>
+          <div class="msg-group angry">
+            <div class="msg-sender">Dimitrios Christodoulou · 6:02 am</div>
+            <div class="msg-bubble">"Looking into it"?? My business is LOSING MONEY every minute this is down! I have clients who can't access my site! This is absolutely unacceptable. I'm paying $59 a month for THIS?!</div>
+          </div>
+          <div class="msg-group angry">
+            <div class="msg-sender">Dimitrios Christodoulou · 6:03 am</div>
+            <div class="msg-bubble">I want answers NOW. How long has the server been down? Why wasn't I notified? Where is the status page update?</div>
+          </div>
+          <div class="msg-group agent">
+            <div class="msg-sender">Yuga Kurniawan · 6:04 am</div>
+            <div class="msg-bubble">I completely understand your frustration, Dimitrios. You're right to expect better. I can see a server incident affecting your region started at 3:14 am. Our infrastructure team is actively working on it.</div>
+          </div>
+          <div class="msg-group angry">
+            <div class="msg-sender">Dimitrios Christodoulou · 6:05 am</div>
+            <div class="msg-bubble">Started at 3:14 AM?! So it's been almost 3 hours and you're STILL working on it?? This is disgraceful. I want compensation. I want a refund for this month. And I want a written explanation of what happened.</div>
+          </div>
+          <div class="msg-group angry">
+            <div class="msg-sender">Dimitrios Christodoulou · 6:06 am</div>
+            <div class="msg-bubble">THIS IS ABSOLUTELY UNACCEPTABLE!!! My entire livelihood depends on this website being up. I have an e-commerce store. Do you understand what 3 hours of downtime means for my sales?!</div>
+          </div>`,
+        panelHTML: `
+          <div class="panel-section">
+            <div class="panel-title">Customer Info</div>
+            <div class="panel-row"><svg class="panel-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5.2 22a1 1 0 0 1 0-2 7 7 0 0 1 14 0 1 1 0 0 1 0 2z"/></svg><span class="panel-text"><strong>Dimitrios Christodoulou</strong></span></div>
+            <div class="panel-row"><svg class="panel-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><span class="panel-text">dimitrios@christodoulou.gr</span></div>
+            <div class="panel-row"><svg class="panel-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg><span class="panel-text">Athens, Greece</span></div>
+            <div class="panel-row"><svg class="panel-icon" style="color:#ef4444" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span class="panel-text" style="color:#dc2626;font-weight:600;">⚠️ Escalated — Server Incident</span></div>
+          </div>
+          <div class="panel-section">
+            <div class="panel-title">Incident</div>
+            <div class="panel-row"><span class="panel-text">Started: <strong>3:14 am</strong></span></div>
+            <div class="panel-row"><span class="panel-text">Duration: <strong style="color:#dc2626;">~3 hours</strong></span></div>
+            <div class="panel-row"><span class="panel-text">Status: <span class="ticket-badge" style="background:#fff1f2;color:#dc2626;border-color:#fecdd3;">Ongoing</span></span></div>
+          </div>
+          <div class="panel-section">
+            <div class="panel-title">Customer Demands</div>
+            <div class="panel-row"><span class="panel-text">💰 Refund this month</span></div>
+            <div class="panel-row"><span class="panel-text">📝 Written explanation</span></div>
+            <div class="panel-row"><span class="panel-text">⏱️ ETA on resolution</span></div>
+          </div>`
+      }
+    };
+
+    let activeChat = 'mathieu';
+    let currentContent = '';
+
+    function switchChat(id) {
+      if (activeChat === id) return;
+      activeChat = id;
+
+      // Update list active state
+      document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
+      document.getElementById('chatItem-' + id).classList.add('active');
+
+      // Render dynamic areas
+      const chat = CHATS[id];
+      document.getElementById('chatHeader').innerHTML = chat.headerHTML;
+      document.getElementById('chatMessages').innerHTML = chat.messagesHTML;
+      document.getElementById('rightPanel').innerHTML = chat.panelHTML;
+      document.getElementById('replyInput').value = '';
+
+      // Scroll to bottom
+      const msgs = document.getElementById('chatMessages');
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    // Init with mathieu
+    switchChat('mathieu');
+
+
+    // ── Modal helpers ──────────────────────────────────────────────────
+    function openModal(title) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = `
+        <div class="modal-loading">
+          <div class="modal-loading-spinner"></div>
+          <span>Menghubungi AI…</span>
+        </div>`;
+      document.getElementById('modalFooter').style.display = 'none';
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('show');
+    }
+
+    function closeModalOnBg(e) {
+      if (e.target === document.getElementById('modalOverlay')) closeModal();
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    function showModalResult(html, rawText, type) {
+      document.getElementById('modalBody').innerHTML = html;
+      currentContent = rawText;
+      document.getElementById('modalFooter').style.display = 'flex';
+
+      // Reply cards: click to paste
+      if (type === 'suggest') {
+        document.querySelectorAll('.reply-card').forEach(card => {
+          card.addEventListener('click', () => {
+            document.getElementById('replyInput').value = card.dataset.reply;
+            document.getElementById('replyInput').focus();
+            closeModal();
+          });
+        });
+      }
+    }
+
+    function showModalError(msg) {
+      document.getElementById('modalBody').innerHTML = `<p class="modal-error">⚠️ ${msg}</p>`;
+      document.getElementById('modalFooter').style.display = 'none';
+    }
+
+    function copyAll() {
+      navigator.clipboard.writeText(currentContent).then(() => {
+        document.getElementById('copyFeedback').textContent = 'Copied!';
+        setTimeout(() => document.getElementById('copyFeedback').textContent = '', 2000);
+      });
+    }
+
+    // ── Call OpenAI ────────────────────────────────────────────────────
+    async function callOpenAI(systemPrompt, userMsg) {
+      if (!API_KEY) throw new Error('API key belum diset. Masukkan OpenAI API key di atas.');
+
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${API_KEY}`
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          max_tokens: 1024,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userMsg }
+          ]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        if (res.status === 401) throw new Error('API key tidak valid. Periksa kembali.');
+        if (res.status === 429) throw new Error('Rate limit. Coba lagi sebentar.');
+        throw new Error(err.error?.message || `API error: ${res.status}`);
+      }
+
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content?.trim() || '';
+    }
+
+    // ── Summarise handler ──────────────────────────────────────────────
+    async function handleSummarise() {
+      const btn = document.getElementById('summaryBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="ag-spinner"></span> Summarising…`;
+      openModal('Chat Summary');
+
+      const system = `You are a helpful assistant for customer support agents at a web hosting company.
+Analyse the chat and provide a concise summary using this structure:
+1. **Customer Issue** – What does the customer need?
+2. **Actions Taken** – What has been done so far?
+3. **Current Status** – Where does the conversation stand?
+4. **Pending Items** – What still needs to be resolved?
+Be brief, clear, and professional. Use bullet points under each heading.`;
+
+      try {
+        const result = await callOpenAI(system, `--- CHAT HISTORY ---\n${CHATS[activeChat].history}\n--- END ---`);
+        const html = `<div class="modal-markdown">${formatMarkdown(result)}</div>`;
+        showModalResult(html, result, 'summary');
+      } catch (e) {
+        showModalError(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg> Summarise Chat`;
+      }
+    }
+
+    // ── Suggest Reply handler ──────────────────────────────────────────
+    async function handleSuggestReply() {
+      const btn = document.getElementById('suggestBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="ag-spinner"></span> Thinking…`;
+      openModal('Suggested Replies');
+
+      const customInstructions = AI_PERSONA || "Professional, friendly and empathetic tone. Clear and concise — avoid jargon.";
+      const system = `You are an expert customer support coach at a web hosting company called Hosting.com.
+You will be given a chat history between a support agent and a customer.
+Your task is to carefully read the ENTIRE conversation to understand the full context.
+Then, generate exactly 3 suggested reply options for the support agent that specifically answer the customer's VERY LAST question or statement.
+
+CRITICAL STYLE INSTRUCTIONS (FOLLOW THESE CAREFULLY):
+${customInstructions}
+
+Requirements:
+- READ the whole context, but RESPOND ONLY to the final message
+- Each reply must directly address the specific issue raised at the end of the chat
+- Ensure continuity (don't repeat things the agent already said)
+- Label each option as "Option 1:", "Option 2:", "Option 3:"
+- Do NOT add explanations after the options`;
+
+      try {
+        const result = await callOpenAI(system, `--- CHAT HISTORY ---\n${CHATS[activeChat].history}\n--- END ---`);
+        const html = buildReplyCards(result);
+        showModalResult(html, result, 'suggest');
+      } catch (e) {
+        showModalError(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Suggest Reply`;
+      }
+    }
+
+    // ── Tech Help handler ──────────────────────────────────────────────
+    async function handleTechHelp() {
+      const btn = document.getElementById('techBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="ag-spinner"></span> Analysing…`;
+      openModal('🔧 Tech Help');
+
+      const system = `You are an expert technical support specialist at a web hosting company called Hosting.com.
+You have deep knowledge of the following internal troubleshooting guides. Use ONLY this knowledge to help the agent.
+
+============================
+INTERNAL KNOWLEDGE BASE
+============================
+
+## HOSTING & cPANEL
+
+### Email Storage Management
+- To increase mail storage: login to cPanel via Upmind → Email Accounts → click Manage on the account → adjust Allocated Storage Space.
+
+### Performance Monitoring (cPanel Statistics widget)
+- CPU Usage: % of allocated CPU being used
+- Entry Processes: concurrent scripts; high values = slow scripts or traffic spikes
+- Physical Memory Usage: RAM consumption
+- IOPS & I/O Usage: disk throughput and operations per second
+- Number of Processes: total processes under the account
+
+### LiteSpeed / Server
+- If site is slow: check CPU + Entry Processes in Statistics widget first
+- High entry processes + normal CPU = likely slow PHP or DB queries
+- Check PHP error logs in cPanel → Errors or via File Manager (error_log)
+
+## WORDPRESS TROUBLESHOOTING
+
+### Internal Server Error (500)
+- Fix: Rename the .htaccess file to .htaccess_bak and create a fresh default one
+- Diagnosis: Check the error_log file in the site root for PHP fatal errors or timeout issues
+- Also try: disable all plugins by renaming the /wp-content/plugins/ folder to /wp-content/plugins_bak/
+
+### White Screen of Death (WSOD)
+- Cause: Usually PHP coding errors or database issues
+- Fix: Disable all plugins (rename plugins folder) OR switch to a default theme (Twenty Twenty-Four)
+- Enable WP_DEBUG in wp-config.php to see error messages
+
+### Media Upload Failures
+- Check upload_path in the wp_options table via phpMyAdmin
+- Ensure correct permissions: 755 for directories, 644 for files
+- Increase memory_limit in php.ini or .user.ini (e.g., memory_limit = 256M)
+
+### 404 Errors on Subpages / Pretty Permalinks
+- Usually due to missing or broken .htaccess
+- Fix: Go to WP Admin → Settings → Permalinks → click Save Changes (regenerates .htaccess)
+
+### Cannot Access WP Admin
+- Reset password via phpMyAdmin: wp_users table → find user → update user_pass with MD5 hash
+- Or use WP-CLI: wp user update USERNAME --user_pass="newpassword"
+
+### Database Error / "Error Establishing a Database Connection"
+- Verify credentials in wp-config.php: DB_NAME, DB_USER, DB_PASSWORD, DB_HOST
+- DB_HOST should almost always be: localhost
+- Use phpMyAdmin to Repair corrupted tables: select all tables → Repair Table
+
+## EMAIL TROUBLESHOOTING
+
+### Golden Rule
+- Always test via Webmail (cPanel Webmail / RoundCube) FIRST
+- If Webmail works: problem is with user's local client (Outlook, Apple Mail, Thunderbird)
+- If Webmail fails: problem is server-side
+
+### DNS & Authentication Checks
+- Verify MX records, SPF, DKIM, and DMARC records
+- Use cPanel → Email Deliverability tool to automatically "Repair" invalid records
+- SPF should include the server IP; DKIM should be a valid TXT record
+
+### Email Routing
+- Must be set to "Local Mail Exchanger" if mailbox is hosted on the same cPanel server
+- Set to "Remote Mail Exchanger" if using Google Workspace or Microsoft 365
+
+### Cannot Receive Emails
+- Check if mailbox is full / over quota (cPanel → Email Accounts → Storage)
+- Check MX record propagation (use MXToolbox.com)
+- Verify email routing setting in cPanel
+
+### Cannot Send Emails
+- Check if server IP is blacklisted (use MXToolbox Blacklist check)
+- Check if user has hit hourly sending rate limits
+- Check SMTP authentication settings in the email client
+
+### Email Client Configuration (IMAP/SMTP)
+- Incoming IMAP: mail.domain.com, Port 993, SSL/TLS
+- Outgoing SMTP: mail.domain.com, Port 465 (SSL) or 587 (STARTTLS)
+- Username = full email address
+- Password = email account password (not cPanel password unless they match)
+
+### Spam / Deliverability
+- Check SpamExperts logs if the account uses it
+- Advise customer to check their Spam/Junk folder
+- If legitimate emails going to spam: improve SPF/DKIM/DMARC setup
+
+## SSL CERTIFICATES
+
+### SSL Not Working / Mixed Content
+- Check SSL status in cPanel → SSL/TLS Status
+- For AutoSSL: cPanel → SSL/TLS → Manage AutoSSL → Run AutoSSL
+- Mixed content: site has HTTP resources on HTTPS page; use Really Simple SSL plugin or fix manually in DB
+- Force HTTPS via .htaccess:
+  RewriteEngine On
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+### SSL Expired
+- cPanel AutoSSL should auto-renew; if not, check AutoSSL logs
+- Manual renewal: cPanel → SSL/TLS → Install/Manage SSL for your site
+
+## DATABASES
+
+### Repair Corrupted Tables
+- phpMyAdmin → select database → Select All tables → "Repair Table" from dropdown
+
+### Database Connection Issues
+- Check wp-config.php values: DB_NAME, DB_USER, DB_PASSWORD (all must match phpMyAdmin)
+
+## SECURITY TOOLS
+
+### Client Cannot Access Site / cPanel
+- Check cPanel → IP Blocker: search for client IP and remove if blocked
+- Check Imunify360: cPanel → Imunify360 → Incidents; whitelist the IP if falsely flagged
+
+### 403 / 500 Errors on Specific Actions
+- Check ModSecurity logs: cPanel → ModSecurity → Hits
+- If saving a post triggers error: a ModSecurity rule may be a false positive
+- Solution: identify the rule ID and disable/whitelist that specific rule
+
+## REFERENCE / TOOLS
+
+### WP-CLI
+- Reset admin password: wp user update USERNAME --user_pass="newpassword"
+- Search & replace URL in DB: wp search-replace 'old-url.com' 'new-url.com' --all-tables
+- List plugins: wp plugin list
+
+### Useful Diagnostic URLs
+- MX Record check: https://mxtoolbox.com/
+- Blacklist check: https://mxtoolbox.com/blacklists.aspx
+- DNS propagation: https://www.whatsmydns.net/
+- SSL check: https://www.ssllabs.com/ssltest/
+
+============================
+
+Your job:
+1. Read the chat history between the support agent and the customer
+2. Identify the technical issue the customer is experiencing
+3. Provide CLEAR, NUMBERED, step-by-step troubleshooting instructions for the AGENT to follow
+4. Be specific — name the exact cPanel menu, file, or tool the agent should use
+5. If the issue could have multiple causes, list the most likely cause first, then alternatives
+6. Keep your response structured with headers and bullet points
+7. End with a "Quick Summary" of what to tell the customer in plain language
+
+Do NOT make up steps that aren't in the knowledge base above. If the issue is unclear, ask the agent to clarify what error message or symptom the customer is seeing.`;
+
+      try {
+        const result = await callOpenAI(system, `--- CHAT HISTORY ---\n${CHATS[activeChat].history}\n--- END ---`);
+        const html = `<div class="modal-markdown">${formatMarkdown(result)}</div>`;
+        showModalResult(html, result, 'tech');
+      } catch (e) {
+        showModalError(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Tech Help`;
+      }
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────
+    function buildReplyCards(text) {
+      const parts = text.split(/Option\s*\d+:/i).filter(s => s.trim());
+      if (parts.length < 2) return `<div class="modal-markdown">${formatMarkdown(text)}</div>`;
+      return parts.map((opt, i) => {
+        const t = opt.trim();
+        return `<div class="reply-card" data-reply="${escAttr(t)}">
+          <div class="reply-card-label">Option ${i + 1}</div>
+          <div class="reply-card-text">${esc(t)}</div>
+          <div class="reply-card-hint">👆 Klik untuk paste ke input chat</div>
+        </div>`;
+      }).join('');
+    }
+
+    function formatMarkdown(text) {
+      return esc(text)
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+    function escAttr(s) {
+      return String(s).replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+    }
+  </script>
+</body>
+</html>

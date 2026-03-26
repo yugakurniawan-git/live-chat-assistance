@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "AG LiveChat Assistant",
+  "version": "1.0.0",
+  "description": "AI-powered assistant for LiveChat agents – get instant chat summaries and suggested replies powered by Claude AI.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://api.openai.com/*",
+    "https://my.livechatinc.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon128.svg",
+      "32": "icons/icon128.svg",
+      "48": "icons/icon128.svg",
+      "128": "icons/icon128.svg"
+    }
+  },
+  "icons": {
+    "16": "icons/icon128.svg",
+    "32": "icons/icon128.svg",
+    "48": "icons/icon128.svg",
+    "128": "icons/icon128.svg"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://my.livechatinc.com/*"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
